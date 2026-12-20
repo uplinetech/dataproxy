@@ -85,11 +85,9 @@ object AutoUpdater {
                 return@withContext true
             }
 
-            // Fallback: launch Android package installer via FileProvider
-            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outFile)
-            val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            // Fallback: open direct APK download URL in browser (avoids REQUEST_INSTALL_PACKAGES Play Protect block)
+            val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(info.apkUrl)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(intent)
             true
