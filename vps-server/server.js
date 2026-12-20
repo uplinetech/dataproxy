@@ -525,6 +525,15 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && p === '/health') {
     return sendJson(res, 200, { ok: true, devices: db.devices.length, users: db.users.length, uptime: process.uptime() });
   }
+  if (req.method === 'GET' && p === '/api/app/version') {
+    return sendJson(res, 200, {
+      ok: true,
+      versionCode: Number(db.settings.appVersionCode || 1),
+      versionName: db.settings.appVersionName || '1.5-pro',
+      apkUrl: db.settings.apkUrl,
+      notes: 'Atualização automática via DataProxy VPS',
+    });
+  }
 
   // Auth login
   if (req.method === 'POST' && p === '/api/auth/login') {
