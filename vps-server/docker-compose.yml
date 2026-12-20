@@ -1,11 +1,19 @@
 services:
-  dataproxy-panel:
+  dataproxy:
     build: .
-    container_name: dataproxy-panel
     restart: unless-stopped
     ports:
-      - "3000:3000"
-    environment:
-      - PORT=3000
-      - VPS_HOST=SEU_IP_DA_VPS
-      - APK_URL=https://github.com/uplinetech/dataproxy/releases/download/debug-latest/app-debug.apk
+      - "3001:3000"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+    mem_limit: 512m
+    cpus: "0.5"
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
