@@ -17,6 +17,7 @@ import com.dataproxy.R
 import com.dataproxy.network.CellularNetworkProvider
 import com.dataproxy.proxy.AuthConfig
 import com.dataproxy.proxy.ConnectionRegistry
+import com.dataproxy.proxy.HttpProxyServer
 import com.dataproxy.proxy.Socks5Server
 import com.dataproxy.proxy.SpeedSampler
 import com.dataproxy.util.ByteFormatter
@@ -68,6 +69,7 @@ class ProxyService : Service() {
     private val sampler = SpeedSampler()
 
     private var server: Socks5Server? = null
+    private var httpServer: HttpProxyServer? = null
     private var startJob: Job? = null
     private var publishJob: Job? = null
     private var cellularWatchJob: Job? = null
@@ -182,6 +184,16 @@ class ProxyService : Service() {
             )
             server = srv
             srv.start()
+            val httpSrv = HttpProxyServer(
+                bindAddress = bindAddress,
+                port = HttpProxyServer.DEFAULT_HTTP_PORT,
+                cellular = cellular,
+                registry = registry,
+                authProvider = ::currentAuthConfig,
+                maxConnectionsProvider = ::currentMaxConnections,
+            )
+            httpServer = httpSrv
+            httpSrv.start()
             // Everything from the staleness check above to here is
             // non-suspending, so cancelling startJob cannot stop it. A Stop
             // landing in that window ran fullCleanup() while srv.running was
@@ -226,6 +238,7 @@ class ProxyService : Service() {
         publishJob?.cancel(); publishJob = null
         cellularWatchJob?.cancel(); cellularWatchJob = null
         server?.stop(); server = null
+        httpServer?.stop(); httpServer = null
         cellular.stop()
         registry.reset()
         sampler.reset()

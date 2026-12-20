@@ -1,0 +1,11 @@
+services:
+  dataproxy-panel:
+    build: .
+    container_name: dataproxy-panel
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - VPS_HOST=SEU_IP_DA_VPS
+      - APK_URL=https://github.com/uplinetech/dataproxy/releases/download/debug-latest/app-debug.apk
