@@ -45,7 +45,7 @@ import com.dataproxy.ui.theme.Warning
 import com.dataproxy.ui.viewmodel.MainViewModel
 import com.dataproxy.util.AntiKillStep
 
-enum class Tab { Home, ListenAddress, Devices, Auth, AntiKill }
+enum class Tab { Home, LegacyHome, ListenAddress, Devices, Auth, AntiKill }
 
 @Composable
 fun AppNav(
@@ -87,7 +87,13 @@ fun AppNav(
                 .background(Ink),
         ) {
             when (tab) {
-                Tab.Home -> HomeScreen(
+                Tab.Home -> PanelScreen(
+                    onToggleProxy = onToggle,
+                    onAllowNotif = onAllowNotif,
+                    onAllowBatt = onAllowBatt,
+                    onOpenLegacyHome = { onTabChange(Tab.LegacyHome) },
+                )
+                Tab.LegacyHome -> HomeScreen(
                     viewModel = viewModel,
                     onToggle = onToggle,
                     onOpenListen = { onTabChange(Tab.ListenAddress) },
