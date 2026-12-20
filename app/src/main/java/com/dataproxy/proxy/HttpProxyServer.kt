@@ -163,20 +163,17 @@ class HttpProxyServer(
             return
         }
 
-        val net = cellular.currentNetwork()
-        if (net == null) {
-            sendError(clientOut, "503 Service Unavailable")
-            return
-        }
-
         val (host, destPort, rewrittenPath) = parseTarget(method, target, hostHeader) ?: run {
             sendError(clientOut, "400 Bad Request")
             return
         }
 
         val remote = try {
-            val resolved = net.getByName(host)
-            val s = net.socketFactory.createSocket()
+            val resolved = cellular.resolveHost(host) ?: run {
+                sendError(clientOut, "502 Bad Gateway")
+                return
+            }
+            val s = cellular.createBoundSocket()
             s.connect(InetSocketAddress(resolved, destPort), CONNECT_TIMEOUT_MS)
             s
         } catch (e: IOException) {
@@ -187,9 +184,10 @@ class HttpProxyServer(
         client.soTimeout = 0
         remote.soTimeout = 0
 
-        val connId = registry.open(
-            clientIp = client.inetAddress?.hostAddress ?: "unknown",
-            destination = "$host:$destPort",
+        val conn = registry.open(
+            clientHost = client.inetAddress?.hostAddress ?: "unknown",
+            clientPort = client.port,
+            target = "$host:$destPort",
         )
 
         try {
@@ -213,14 +211,14 @@ class HttpProxyServer(
             }
 
             val up = scope.launch(RelayDispatcher) {
-                relay(clientIn, remoteOut) { registry.addUp(connId, it) }
+                relay(clientIn, remoteOut) { registry.recordUp(conn, it.toInt()) }
             }
-            relay(remoteIn, clientOut) { registry.addDown(connId, it) }
+            relay(remoteIn, clientOut) { registry.recordDown(conn, it.toInt()) }
             runCatching { remote.close() }
             runCatching { client.close() }
             up.cancel()
         } finally {
-            registry.close(connId)
+            registry.close(conn)
             runCatching { remote.close() }
         }
     }
